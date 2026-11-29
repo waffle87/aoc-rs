@@ -1,0 +1,10 @@
+[workspace]
+resolver = "3"
+members = ["util", "y2025"]
+default-members = ["y2025"]
+
+[workspace.package]
+edition = "2024"
+
+[workspace.dependencies]
+util = { path = "util" }
