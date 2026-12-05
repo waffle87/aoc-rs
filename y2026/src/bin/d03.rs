@@ -1,27 +1,57 @@
 // Day 3: Foggy Forest
 use util::grid::*;
+use util::point::*;
+use util::thread::*;
 
 type Input = (u32, u32);
+type Iter<'a> = ParIter<'a, Point>;
+
+fn row(grid: &Grid<u8>, indices: &Grid<usize>, trees: &[Point], first: Point, y: i32) -> u32 {
+    let from = indices[Point::new(first.x + 1, y)];
+    let to = indices[Point::new((first.x + grid.height - y).min(grid.width), y)];
+
+    trees[from..to]
+        .iter()
+        .map(|&second| {
+            let edge = (second - first).clockwise();
+            u32::from(grid[first + edge] & grid[second + edge] & 1)
+        })
+        .sum()
+}
+
+fn worker(grid: &Grid<u8>, indices: &Grid<usize>, trees: &[Point], iter: Iter<'_>) -> (u32, u32) {
+    let mut aligned = 0;
+    let mut rotated = 0;
+
+    for &first in iter {
+        aligned += row(grid, indices, trees, first, first.y);
+        for y in first.y + 1..(first.y + 1 + first.x).min(grid.height) {
+            rotated += row(grid, indices, trees, first, y);
+        }
+    }
+    (aligned, rotated)
+}
 
 fn parse(input: &str) -> Input {
     let grid = Grid::parse(input);
-    let tree = |point| grid.contains(point) && grid[point] == b'#';
-    let trees: Vec<_> = grid.points().filter(|&point| grid[point] == b'#').collect();
+    let mut indices = Grid::new(grid.width + 1, grid.height, 0);
+    let mut trees = Vec::with_capacity(2_000);
 
-    let mut part_one = 0;
-    let mut part_two = 0;
-
-    for (i, &first) in trees.iter().enumerate() {
-        for &second in &trees[i + 1..] {
-            if first.x < second.x {
-                let orthogonal = (second - first).clockwise();
-                let square = tree(first + orthogonal) && tree(second + orthogonal);
-                part_one += u32::from(square && first.y == second.y);
-                part_two += u32::from(square);
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            let point = Point::new(x, y);
+            indices[point] = trees.len();
+            if grid[point] == b'#' {
+                trees.push(point);
             }
         }
+        indices[Point::new(grid.width, y)] = trees.len();
     }
-    (part_one, part_two)
+
+    let res = spawn_parallel_iterator(&trees, |iter| worker(&grid, &indices, &trees, iter));
+    res.iter().fold((0, 0), |(part_one, part_two), (a, r)| {
+        (part_one + a, part_two + a + r)
+    })
 }
 
 fn part1(input: &Input) -> u32 {
