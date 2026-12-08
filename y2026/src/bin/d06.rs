@@ -52,14 +52,12 @@ fn part1(grid: &Grid<usize>) -> usize {
 }
 
 fn part2(grid: &Grid<usize>) -> String {
-    let [one, two, three] = [Point::new(47, 30), Point::new(29, 59), Point::new(56, 35)];
+    let [i, j, k] = [Point::new(47, 30), Point::new(29, 59), Point::new(56, 35)];
     let [p, q, r, s] = [1, 2, 3, 2026].map(|id| grid.find(id).unwrap());
     let [t, u, v] = [q, r, s].map(|point| point - p);
-    let determinant = t.x * u.y - t.y * u.x;
-    let a = u.y * v.x - u.x * v.y;
-    let b = t.x * v.y - t.y * v.x;
-    let Point { x, y } = (two - one) * a + (three - one) * b;
-    format!("{}{}", one.x + x / determinant, one.y + y / determinant)
+    let determinant = t.cross(u);
+    let Point { x, y } = (j - i) * v.cross(u) + (k - i) * t.cross(v);
+    format!("{},{}", i.x + x / determinant, i.y + y / determinant)
 }
 
 fn main() {

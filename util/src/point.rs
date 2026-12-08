@@ -75,6 +75,12 @@ impl Point {
     pub fn manhattan(self, other: Self) -> i32 {
         (self.x - other.x).abs() + (self.y - other.y).abs()
     }
+
+    #[inline]
+    #[must_use]
+    pub fn cross(self, other: Self) -> i32 {
+        self.x * other.y - self.y * other.x
+    }
 }
 
 impl From<u8> for Point {
